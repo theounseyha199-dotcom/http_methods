@@ -1,0 +1,33 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.database.coffee import CoffeeRow
+from app.schemas.coffee_schema import Coffee
+
+
+def get_all_coffees(db: Session) -> list[CoffeeRow]:
+    stmt = select(CoffeeRow)
+    return list(db.scalars(stmt).all())
+
+
+def create_coffee(db: Session, data: Coffee) -> CoffeeRow:
+    coffee = CoffeeRow(**data.model_dump())
+    db.add(coffee)
+    db.commit()
+    db.refresh(coffee)
+    return coffee
+
+
+def replace_coffee(db: Session, coffee_id: int, data: Coffee) -> CoffeeRow | None:
+    coffee = db.get(CoffeeRow, coffee_id, with_for_update=True)
+    if coffee is None:
+        return None
+
+    coffee.name = data.name
+    coffee.price = data.price
+    coffee.available = data.available
+    db.commit()
+    db.refresh(coffee)
+    return coffee
+
+
